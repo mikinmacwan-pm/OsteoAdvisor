@@ -1,0 +1,35 @@
+DUAL-ENERGY X-RAY ABSORPTIOMETRY (DEXA or DXA): 11/24/2025 10:00 AM
+Clinical indication: Postmenopausal.
+
+WORLD HEALTH ORGANIZATION (WHO) classification: The T-score compares
+the patient's bone mineral density (BMD) to the average BMD of a
+young adult. The criteria below are from the WHO:
+-Normal: T-score -1.0 or above
+-Osteopenia/low bone mass: T-score -1.1 to < -2.5
+-Osteoporosis: T-score -2.5 or lower
+
+PROCEDURE: DEXA bone mineral density (BMD) study of the lumbar
+spine, hip/s, and or forearm was performed using dual x-ray energies
+of 70 and 140 kVp.
+
+FINDINGS:
+
+LUMBAR SPINE:
+-BMD measured in L1-L4 region: 0.676 g/cm2
+-T-score: -3.4
+
+TOTAL HIP (LEFT):
+-BMD measured at the left total proximal femur: 0.755 g/cm2
+-T-score: -1.5
+
+FEMORAL NECK (LEFT):
+-BMD measured at the left femoral neck: 0.583 g/cm2
+-T-score: -2.4
+
+IMPRESSION:
+Osteoporosis as defined by WHO criteria. Recommend consultation with
+primary care physician or endocrinologist for treatment options and
+fracture risk assessment using FRAX tool.
+
+For FRAX calculation, please refer to the Fracture Risk Assessment
+Tool made available online at https://frax.shef.ac.uk/FRAX/tool.aspx
