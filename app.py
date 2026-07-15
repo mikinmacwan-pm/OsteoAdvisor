@@ -8,33 +8,44 @@ from datetime import datetime
 st.set_page_config(
     page_title="OsteoAdvisor",
     page_icon="🦴",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="centered",
+    initial_sidebar_state="collapsed"
 )
 
 # Custom CSS
 st.markdown("""
     <style>
-    .main { padding: 2rem; }
-    .stTabs [data-baseweb="tab-list"] button { font-size: 16px; }
-    .warning-box { background-color: #fff3cd; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #ffc107; }
-    .info-box { background-color: #d1ecf1; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #17a2b8; }
-    .success-box { background-color: #d4edda; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #28a745; }
+    .main { padding: 2rem; max-width: 900px; margin: 0 auto; }
+    .step-indicator { text-align: center; font-size: 18px; font-weight: bold; margin: 2rem 0 1rem 0; }
+    .step-active { color: #1f77b4; }
+    .step-inactive { color: #ccc; }
+    .warning-box { background-color: #fff3cd; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #ffc107; margin: 1rem 0; }
+    .info-box { background-color: #d1ecf1; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #17a2b8; margin: 1rem 0; }
+    .success-box { background-color: #d4edda; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #28a745; margin: 1rem 0; }
+    .results-table { margin: 1.5rem 0; }
     </style>
     """, unsafe_allow_html=True)
+
+# Initialize session state for multi-step form
+if "step" not in st.session_state:
+    st.session_state.step = 1
+if "uploaded_file" not in st.session_state:
+    st.session_state.uploaded_file = None
+if "metrics" not in st.session_state:
+    st.session_state.metrics = None
+if "pdf_text" not in st.session_state:
+    st.session_state.pdf_text = None
 
 # Title and description
 st.title("🦴 OsteoAdvisor")
 st.subheader("Personalized Osteoporosis Medication Guidance")
 
-# Medical Disclaimer
+# Medical Disclaimer (always visible)
 with st.container():
     st.markdown("""
     <div class="warning-box">
     <strong>⚠️ Medical Disclaimer:</strong> OsteoAdvisor provides educational information only and is NOT a substitute for professional medical advice.
-    Always consult your healthcare provider (physician, rheumatologist, or bone specialist) before making medication decisions.
-    This tool analyzes DEXA scan data to suggest common treatment options—your doctor will determine the best plan based on your complete medical history,
-    other medications, and individual risk factors.
+    Always consult your healthcare provider before making medication decisions.
     </div>
     """, unsafe_allow_html=True)
 
@@ -135,6 +146,16 @@ MEDICATIONS = {
     }
 }
 
+def display_step_indicator(current_step):
+    """Display progress indicator for 3-step process"""
+    steps = ["📁 Upload", "⚙️ Process", "💊 Results"]
+    indicator = " → ".join([
+        f"<span class='step-active'>{steps[i]}</span>" if i < current_step else
+        f"<span class='step-inactive'>{steps[i]}</span>"
+        for i in range(3)
+    ])
+    st.markdown(f"<div class='step-indicator'>{indicator}</div>", unsafe_allow_html=True)
+
 # WHO T-Score Classification
 def classify_severity(t_score):
     """Classify bone density based on WHO T-score criteria"""
@@ -189,260 +210,236 @@ def extract_dexa_metrics(pdf_text):
 
     return locations
 
-# Sidebar for navigation
-with st.sidebar:
-    st.markdown("### 📋 Navigation")
-    page = st.radio("Select a page:", ["Upload & Analyze", "Medication Info", "FAQ"])
+# ===== STEP 1: UPLOAD =====
+if st.session_state.step == 1:
+    display_step_indicator(1)
+    st.subheader("📁 Upload Your DEXA Report")
+    st.write("Select your DEXA scan PDF file to get started")
 
-if page == "Upload & Analyze":
-    st.markdown("---")
-
-    # File upload
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        st.subheader("📁 Step 1: Upload Your DEXA Report")
-        uploaded_file = st.file_uploader("Upload your DEXA scan PDF", type=["pdf"])
+    uploaded_file = st.file_uploader("Upload your DEXA scan PDF", type=["pdf"], key="dexa_upload")
 
     if uploaded_file:
-        st.success("✅ PDF uploaded successfully!")
+        st.session_state.uploaded_file = uploaded_file
+        st.session_state.step = 2
+        st.rerun()
 
-        # Extract text from PDF
-        try:
+elif st.session_state.step == 2:
+    display_step_indicator(2)
+
+    st.subheader("⚙️ Processing Your Report")
+    st.write("Analyzing your DEXA scan...")
+
+    # Extract text from PDF
+    try:
+        with st.spinner("Extracting data from PDF..."):
             pdf_text = ""
-            with pdfplumber.open(uploaded_file) as pdf:
+            with pdfplumber.open(st.session_state.uploaded_file) as pdf:
                 for page in pdf.pages:
                     pdf_text += page.extract_text() or ""
 
+            st.session_state.pdf_text = pdf_text
+
             # Extract DEXA metrics
             metrics = extract_dexa_metrics(pdf_text)
+            st.session_state.metrics = metrics
 
-            if metrics:
-                st.markdown("---")
-                st.subheader("📊 Step 2: Your DEXA Results")
+        if metrics:
+            st.success("✅ Report processed successfully!")
 
-                # Display results in a structured format
-                results_data = []
-                worst_t_score = 0
-                worst_severity = "Normal"
+            # Display quick results summary
+            st.write("**Detected measurements:**")
+            for location in metrics.keys():
+                st.write(f"- {location}")
 
-                for location, data in metrics.items():
-                    t_score = data["t_score"]
-                    bmd = data["bmd"]
-                    severity, emoji = classify_severity(t_score)
+            # Button to proceed to results
+            if st.button("View Medication Recommendations →", use_container_width=True):
+                st.session_state.step = 3
+                st.rerun()
 
-                    results_data.append({
-                        "Location": location,
-                        "BMD (g/cm²)": f"{bmd:.3f}" if bmd else "N/A",
-                        "T-Score": t_score,
-                        "Classification": f"{emoji} {severity}"
-                    })
+        else:
+            st.error("⚠️ Could not extract DEXA metrics from the PDF. Please ensure the file contains T-scores.")
+            if st.button("← Back to Upload"):
+                st.session_state.step = 1
+                st.session_state.uploaded_file = None
+                st.rerun()
 
-                    # Track worst classification
-                    if t_score < worst_t_score:
-                        worst_t_score = t_score
-                        worst_severity = severity
+    except Exception as e:
+        st.error(f"❌ Error processing PDF: {str(e)}")
+        if st.button("← Back to Upload"):
+            st.session_state.step = 1
+            st.session_state.uploaded_file = None
+            st.rerun()
 
-                # Display table
-                st.dataframe(results_data, use_container_width=True)
+# ===== STEP 3: MEDICATION RESULTS =====
+elif st.session_state.step == 3 and st.session_state.metrics:
+    display_step_indicator(3)
 
-                st.markdown("---")
-                st.subheader("💊 Step 3: Personalized Medication Recommendations")
+    metrics = st.session_state.metrics
 
-                # Show overall diagnosis
-                overall_emoji = classify_severity(worst_t_score)[1]
-                st.markdown(f"""
-                <div class="info-box">
-                <strong>Overall Classification:</strong> {overall_emoji} <strong>{worst_severity}</strong>
-                <br><br>
-                Based on your DEXA results, here are medication options your doctor might consider:
-                </div>
-                """, unsafe_allow_html=True)
-
-                # Get recommendations
-                recommendations = get_medication_recommendations(worst_t_score, "")
-
-                # Display medication tabs
-                tabs = st.tabs(recommendations)
-
-                for i, med_class in enumerate(recommendations):
-                    with tabs[i]:
-                        if med_class in MEDICATIONS:
-                            med_info = MEDICATIONS[med_class]
-
-                            st.markdown(f"### {med_class}")
-
-                            col1, col2 = st.columns(2)
-                            with col1:
-                                st.markdown(f"**Examples:** {', '.join(med_info['examples'])}")
-                                st.markdown(f"**Mechanism:** {med_info['mechanism']}")
-                                st.markdown(f"**Dosage:** {med_info['dosage']}")
-
-                            with col2:
-                                st.markdown(f"**Cost:** {med_info['cost_estimate']}")
-                                st.markdown(f"**Indication:** {med_info['indication']}")
-
-                            st.markdown("#### ⚠️ Common Side Effects:")
-                            for side_effect in med_info['common_side_effects']:
-                                st.markdown(f"- {side_effect}")
-
-                            st.markdown("#### 🚨 Important Warnings:")
-                            for warning in med_info['important_warnings']:
-                                st.markdown(f"- {warning}")
-                        else:
-                            st.info(f"**{med_class}** - Consult your doctor for specific details.")
-
-                st.markdown("---")
-                st.markdown("""
-                <div class="success-box">
-                <strong>Next Steps:</strong>
-                <br>1. Review this report with your healthcare provider
-                <br>2. Discuss your medical history and other medications
-                <br>3. Consider your preferences and lifestyle
-                <br>4. Make an informed decision together with your doctor
-                </div>
-                """, unsafe_allow_html=True)
-
-            else:
-                st.error("⚠️ Could not extract DEXA metrics from the PDF. Please ensure the file contains T-scores and BMD values.")
-                st.text("Extracted text:")
-                st.text(pdf_text[:500])
-
-        except Exception as e:
-            st.error(f"❌ Error processing PDF: {str(e)}")
-
-    else:
-        st.info("👆 Upload a DEXA scan PDF to get started")
-
-        # Show sample report info
-        with st.expander("📚 About DEXA Scans"):
-            st.markdown("""
-            **DEXA (Dual-Energy X-ray Absorptiometry)** is the gold standard test for measuring bone density.
-
-            **What it measures:**
-            - **T-Score**: Compares your bone density to a healthy young adult
-            - **BMD**: Bone Mineral Density in g/cm²
-
-            **Common measurement sites:**
-            - Lumbar Spine (L1-L4)
-            - Hip (femoral neck, total hip)
-            - Forearm (1/3 radius)
-
-            **Classification (WHO):**
-            - 🟢 Normal: T-score ≥ -1.0
-            - 🟡 Osteopenia: T-score -1.0 to -2.5
-            - 🔴 Osteoporosis: T-score ≤ -2.5
-            """)
-
-elif page == "Medication Info":
-    st.subheader("💊 Osteoporosis Medications Explained")
-    st.markdown("Detailed information about common osteoporosis treatments")
+    st.subheader("💊 Your Medication Recommendations")
+    st.write("Based on your DEXA results, here are treatment options to discuss with your doctor")
 
     st.markdown("---")
 
-    selected_med = st.selectbox("Select a medication class:", list(MEDICATIONS.keys()))
+    # Display results in a structured format
+    results_data = []
+    worst_t_score = 0
+    worst_severity = "Normal"
 
-    if selected_med:
-        med_info = MEDICATIONS[selected_med]
+    for location, data in metrics.items():
+        t_score = data["t_score"]
+        bmd = data["bmd"]
+        severity, emoji = classify_severity(t_score)
 
-        col1, col2 = st.columns([1, 1])
+        results_data.append({
+            "Location": location,
+            "BMD (g/cm²)": f"{bmd:.3f}" if bmd else "N/A",
+            "T-Score": t_score,
+            "Severity": f"{emoji} {severity}"
+        })
 
-        with col1:
-            st.markdown(f"### {selected_med}")
-            st.markdown(f"**Examples:** {', '.join(med_info['examples'])}")
-            st.markdown(f"**Indication:** {med_info['indication']}")
-            st.markdown(f"**Mechanism of Action:**")
-            st.markdown(f"> {med_info['mechanism']}")
+        # Track worst classification
+        if t_score < worst_t_score:
+            worst_t_score = t_score
+            worst_severity = severity
 
-        with col2:
-            st.markdown(f"**Dosage:** {med_info['dosage']}")
-            st.markdown(f"**Estimated Cost:** {med_info['cost_estimate']}")
+    st.write("**Your DEXA Results:**")
+    st.dataframe(results_data, use_container_width=True, hide_index=True)
 
-        st.markdown("---")
+    # Show overall diagnosis
+    overall_emoji = classify_severity(worst_t_score)[1]
+    st.markdown(f"""
+    <div class="info-box">
+    <strong>Overall Assessment:</strong> {overall_emoji} <strong>{worst_severity}</strong>
+    </div>
+    """, unsafe_allow_html=True)
 
-        st.markdown("#### Common Side Effects:")
-        for side_effect in med_info['common_side_effects']:
-            st.markdown(f"- {side_effect}")
+    st.markdown("---")
 
-        st.markdown("#### Important Warnings & Considerations:")
-        for warning in med_info['important_warnings']:
-            st.markdown(f"- {warning}")
+    # Get recommendations
+    recommendations = get_medication_recommendations(worst_t_score, "")
 
-else:  # FAQ
-    st.subheader("❓ Frequently Asked Questions")
+    st.write(f"**Recommended medication options for you:**")
 
+    # Display medication tabs
+    tabs = st.tabs(recommendations)
+
+    for i, med_class in enumerate(recommendations):
+        with tabs[i]:
+            if med_class in MEDICATIONS:
+                med_info = MEDICATIONS[med_class]
+
+                st.markdown(f"### {med_class}")
+
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.markdown(f"**Examples:**  \n{', '.join(med_info['examples'])}")
+                    st.markdown(f"**Mechanism:**  \n{med_info['mechanism']}")
+                    st.markdown(f"**Dosage:**  \n{med_info['dosage']}")
+
+                with col2:
+                    st.markdown(f"**Cost:**  \n{med_info['cost_estimate']}")
+                    st.markdown(f"**For:**  \n{med_info['indication']}")
+
+                st.markdown("#### ⚠️ Common Side Effects:")
+                for side_effect in med_info['common_side_effects']:
+                    st.markdown(f"- {side_effect}")
+
+                st.markdown("#### 🚨 Important Warnings:")
+                for warning in med_info['important_warnings']:
+                    st.markdown(f"- {warning}")
+            else:
+                st.info(f"**{med_class}** - Consult your doctor for specific details.")
+
+    st.markdown("---")
+
+    st.markdown("""
+    <div class="success-box">
+    <strong>Next Steps:</strong>
+    <br>1. Print or screenshot this report
+    <br>2. Schedule an appointment with your healthcare provider
+    <br>3. Discuss these options based on your complete medical history
+    <br>4. Make an informed decision together with your doctor
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Navigation buttons
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("← Back to Upload", use_container_width=True):
+            st.session_state.step = 1
+            st.session_state.uploaded_file = None
+            st.session_state.metrics = None
+            st.rerun()
+    with col2:
+        if st.button("New Report ↻", use_container_width=True):
+            st.session_state.step = 1
+            st.session_state.uploaded_file = None
+            st.session_state.metrics = None
+            st.session_state.pdf_text = None
+            st.rerun()
+
+# ===== FAQ SECTION (Footer) =====
+st.markdown("---")
+st.markdown("## ❓ Frequently Asked Questions")
+
+col1, col2 = st.columns(2)
+
+with col1:
     with st.expander("What is osteoporosis?"):
         st.markdown("""
         Osteoporosis means "porous bones." It's a condition where bones become weak and brittle,
-        increasing the risk of fractures. It develops slowly and is often called a "silent disease"
-        because bone loss occurs without symptoms.
+        increasing the risk of fractures.
         """)
 
     with st.expander("What causes osteoporosis?"):
         st.markdown("""
         Common causes include:
-        - **Age & Menopause**: Estrogen levels drop, accelerating bone loss
-        - **Low calcium/vitamin D**: Essential minerals for bone health
-        - **Sedentary lifestyle**: Lack of weight-bearing exercise
-        - **Family history**: Genetics play a role
-        - **Medications**: Some drugs like corticosteroids weaken bones
-        - **Smoking & alcohol**: Both increase bone loss
+        - Age & Menopause (estrogen drop)
+        - Low calcium/vitamin D
+        - Sedentary lifestyle
+        - Family history
+        - Certain medications
+        - Smoking & alcohol
         """)
 
-    with st.expander("What's the difference between osteoporosis and osteopenia?"):
+    with st.expander("Osteoporosis vs Osteopenia?"):
         st.markdown("""
-        - **Osteopenia**: Low bone density (T-score -1.0 to -2.5) — earlier stage, higher chance to reverse
-        - **Osteoporosis**: Severe bone loss (T-score ≤ -2.5) — requires treatment to prevent fractures
+        - **Osteopenia**: Low bone density (T-score -1.0 to -2.5)
+        - **Osteoporosis**: Severe bone loss (T-score ≤ -2.5)
 
-        Think of osteopenia as a warning sign that intervention now can prevent osteoporosis later.
+        Think of osteopenia as a warning sign.
         """)
 
-    with st.expander("How do I strengthen my bones naturally?"):
+with col2:
+    with st.expander("How to strengthen bones naturally?"):
         st.markdown("""
-        1. **Calcium intake**: 1000-1200mg daily from dairy, leafy greens, fortified foods
-        2. **Vitamin D**: 600-800 IU daily (sunlight exposure, supplements, fatty fish)
-        3. **Weight-bearing exercise**: Walking, jogging, dancing, weight training 30+ min/day
-        4. **Avoid smoking & limit alcohol**: Both accelerate bone loss
-        5. **Protein**: Adequate protein supports bone structure
-        6. **Regular DEXA scans**: Monitor bone density changes
+        1. Calcium: 1000-1200mg daily
+        2. Vitamin D: 600-800 IU daily
+        3. Weight-bearing exercise: 30+ min/day
+        4. Avoid smoking & limit alcohol
+        5. Adequate protein
+        6. Regular DEXA scans
         """)
 
-    with st.expander("What are the risks of osteoporosis?"):
+    with st.expander("Risks of osteoporosis?"):
         st.markdown("""
-        - **Fractures**: Even minor falls can cause serious breaks (hip, wrist, spine)
-        - **Height loss**: Vertebral fractures can compress the spine
-        - **Disability**: Fractures can limit mobility and independence
-        - **Pain & deformity**: Chronic pain from spine fractures
-        - **Mortality**: Hip fractures significantly increase death risk in elderly
+        - Fractures from minor falls
+        - Height loss
+        - Disability
+        - Pain & deformity
+        - Increased mortality risk
         """)
 
-    with st.expander("When should I start osteoporosis treatment?"):
+    with st.expander("Can osteoporosis be reversed?"):
         st.markdown("""
-        Treatment depends on:
-        1. **T-score**: Generally if T-score < -2.5
-        2. **Fracture history**: Even with osteopenia, previous fracture may warrant treatment
-        3. **Age & risk factors**: Older age, smoking, family history increase risk
-        4. **FRAX score**: 10-year fracture risk calculator (your doctor can calculate this)
+        Medications & lifestyle changes can:
+        - Stop bone loss
+        - Increase bone density (slightly)
+        - Reduce fracture risk significantly
 
-        **Consult your doctor** — they'll use all this information to decide if medication is right for you.
+        Early intervention is key.
         """)
-
-    with st.expander("Can I reverse osteoporosis?"):
-        st.markdown("""
-        Osteoporosis is difficult to reverse completely, but medications and lifestyle changes can:
-        - **Stop bone loss progression**
-        - **Increase bone density** slightly
-        - **Reduce fracture risk** significantly
-
-        Early intervention (at osteopenia stage) is more likely to prevent full osteoporosis development.
-        """)
-
-st.markdown("---")
-st.markdown("""
-<div class="info-box">
-<strong>Questions or Concerns?</strong> Always discuss results with your healthcare provider.
-OsteoAdvisor is an educational tool to help you prepare for those conversations.
-</div>
-""", unsafe_allow_html=True)
 
 # Footer
 st.markdown("---")
