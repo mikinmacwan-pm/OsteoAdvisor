@@ -29,6 +29,8 @@ st.markdown("""
 # Initialize session state for multi-step form
 if "step" not in st.session_state:
     st.session_state.step = 1
+if "show_upload" not in st.session_state:
+    st.session_state.show_upload = False
 if "uploaded_file" not in st.session_state:
     st.session_state.uploaded_file = None
 if "metrics" not in st.session_state:
@@ -228,57 +230,72 @@ def extract_dexa_metrics(pdf_text):
 
     return locations
 
-# ===== STEP 1: UPLOAD =====
+# ===== STEP 1: INTRO & UPLOAD =====
 if st.session_state.step == 1:
-    # Welcome and educational content
-    st.markdown("""
-    ## Just Got Your DEXA Results?
 
-    If you're reading this, you may have just learned you have **osteoporosis or low bone density**.
-    That can feel scary or overwhelming — but the good news is that it's very manageable with the right treatment.
+    # STEP 1A: INTRO SCREEN
+    if not st.session_state.show_upload:
+        st.markdown("""
+        ## Just Got Your DEXA Results?
 
-    ### What is OsteoAdvisor?
+        If you're reading this, you may have just learned you have **osteoporosis or low bone density**.
+        That can feel scary or overwhelming — but the good news is that it's very manageable with the right treatment.
 
-    Think of this as your **personal guide to understanding your results**. Here's what happens:
+        ### What is OsteoAdvisor?
 
-    1. **📁 Upload** — You share your DEXA scan (just a PDF)
-    2. **⚙️ Process** — We read your measurements (T-scores and bone density)
-    3. **💊 Results** — We show you medication options that doctors typically recommend for your condition
+        Think of this as your **personal guide to understanding your results**. Here's what happens:
 
-    ### What It's NOT
+        1. **📁 Upload** — You share your DEXA scan (just a PDF)
+        2. **⚙️ Process** — We read your measurements (T-scores and bone density)
+        3. **💊 Results** — We show you medication options that doctors typically recommend for your condition
 
-    ❌ **Not a doctor** — We don't diagnose or prescribe
-    ❌ **Not personalized medical advice** — Your situation is unique
-    ❌ **Not a replacement for talking to your doctor** — That's the most important step
+        ### What It's NOT
 
-    ### What You'll Get
+        ❌ **Not a doctor** — We don't diagnose or prescribe
+        ❌ **Not personalized medical advice** — Your situation is unique
+        ❌ **Not a replacement for talking to your doctor** — That's the most important step
 
-    ✅ **Simple explanation** of your bone density numbers
-    ✅ **Common medication options** with side effects and costs
-    ✅ **Questions to ask your doctor** to make a better decision
-    ✅ **Confidence** going into your doctor visit
-    """)
+        ### What You'll Get
 
-    st.markdown("---")
+        ✅ **Simple explanation** of your bone density numbers
+        ✅ **Common medication options** with side effects and costs
+        ✅ **Questions to ask your doctor** to make a better decision
+        ✅ **Confidence** going into your doctor visit
+        """)
 
-    st.markdown("""
-    ### Next Step
+        st.markdown("---")
 
-    Upload your DEXA report below. It should be a PDF from your doctor or radiology center.
-    We'll help you understand it, then you'll discuss options with your healthcare provider.
+        # Continue button
+        if st.button("Continue →", use_container_width=True, type="primary"):
+            st.session_state.show_upload = True
+            st.rerun()
 
-    **Let's get started.**
-    """)
+    # STEP 1B: UPLOAD SCREEN
+    else:
+        st.markdown("""
+        ### Ready to Get Started?
 
-    st.subheader("📁 Upload Your DEXA Report")
-    st.write("Select your DEXA scan PDF file (from your doctor or radiology center)")
+        Upload your DEXA report below. It should be a PDF from your doctor or radiology center.
+        We'll analyze it and show you personalized medication options to discuss with your healthcare provider.
+        """)
 
-    uploaded_file = st.file_uploader("Upload your DEXA scan PDF", type=["pdf"], key="dexa_upload")
+        st.markdown("---")
 
-    if uploaded_file:
-        st.session_state.uploaded_file = uploaded_file
-        st.session_state.step = 2
-        st.rerun()
+        st.subheader("📁 Upload Your DEXA Report")
+        st.write("Select your DEXA scan PDF file (from your doctor or radiology center)")
+
+        uploaded_file = st.file_uploader("Upload your DEXA scan PDF", type=["pdf"], key="dexa_upload")
+
+        if uploaded_file:
+            st.session_state.uploaded_file = uploaded_file
+            st.session_state.step = 2
+            st.rerun()
+
+        # Back button
+        st.markdown("---")
+        if st.button("← Back", use_container_width=True):
+            st.session_state.show_upload = False
+            st.rerun()
 
 elif st.session_state.step == 2:
     display_step_indicator(2)
