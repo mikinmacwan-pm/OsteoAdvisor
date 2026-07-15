@@ -326,7 +326,8 @@ elif st.session_state.step == 2:
                 t_score = data["t_score"]
                 bmd = data["bmd"]
                 severity, emoji = classify_severity(t_score)
-                st.write(f"- **{location}**: T-Score {t_score} {emoji} | BMD {bmd:.3f} g/cm²")
+                bmd_text = f"{bmd:.3f} g/cm²" if bmd is not None else "N/A"
+                st.write(f"- **{location}**: T-Score {t_score} {emoji} | BMD {bmd_text}")
 
             # Button to proceed to results
             if st.button("View Medication Recommendations →", use_container_width=True):
