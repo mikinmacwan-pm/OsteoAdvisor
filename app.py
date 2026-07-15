@@ -230,8 +230,6 @@ def extract_dexa_metrics(pdf_text):
 
 # ===== STEP 1: UPLOAD =====
 if st.session_state.step == 1:
-    display_step_indicator(1)
-
     # Welcome and educational content
     st.markdown("""
     ## Just Got Your DEXA Results?
