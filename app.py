@@ -508,9 +508,54 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
     st.markdown("---")
 
-    # Doctor Conversation Starters
-    st.subheader("💬 Conversation Starters for Your Doctor")
-    st.write("Use these questions to guide your discussion with your healthcare provider:")
+    st.markdown("""
+    <div class="success-box">
+    <strong>📋 Next Step:</strong> Prepare for your doctor visit using the resources in the next section.
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Navigation buttons
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        if st.button("← Back to Upload", use_container_width=True):
+            st.session_state.step = 1
+            st.session_state.show_upload = False
+            st.session_state.uploaded_file = None
+            st.session_state.metrics = None
+            st.rerun()
+    with col2:
+        if st.button("Prepare for Doctor Visit →", use_container_width=True, type="primary"):
+            st.session_state.step = 4
+            st.rerun()
+    with col3:
+        if st.button("New Report ↻", use_container_width=True):
+            st.session_state.step = 1
+            st.session_state.show_upload = False
+            st.session_state.uploaded_file = None
+            st.session_state.metrics = None
+            st.session_state.pdf_text = None
+            st.rerun()
+
+# ===== STEP 4: DOCTOR PREPARATION =====
+elif st.session_state.step == 4 and st.session_state.metrics:
+    display_step_indicator(4)
+
+    metrics = st.session_state.metrics
+    worst_t_score = 0
+    for location, data in metrics.items():
+        if data["t_score"] < worst_t_score:
+            worst_t_score = data["t_score"]
+
+    st.subheader("💬 Prepare for Your Doctor Visit")
+    st.write("Use these resources to prepare meaningful questions and information for your healthcare provider.")
+
+    st.markdown("---")
+
+    st.markdown("""
+    ## Conversation Starters for Your Doctor
+
+    Use these questions to guide your discussion with your healthcare provider:
+    """)
 
     conversation_starters = [
         {
@@ -550,7 +595,7 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
     st.markdown("---")
 
-    # Print/Share Section
+    # Doctor Visit Preparation Section
     st.subheader("📋 Prepare for Your Doctor Visit")
 
     col1, col2, col3 = st.columns(3)
@@ -584,22 +629,21 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
     st.markdown("""
     <div class="success-box">
-    <strong>🎯 Next Step:</strong> Schedule an appointment with your healthcare provider and bring this report.
-    Together, you'll choose the best medication based on your complete health picture.
+    <strong>You're ready!</strong> You now have all the information you need to make an informed decision with your doctor.
+    Schedule your appointment and bring this report. Together, you'll choose the best treatment for your situation.
     </div>
     """, unsafe_allow_html=True)
 
     # Navigation buttons
     col1, col2 = st.columns(2)
     with col1:
-        if st.button("← Back to Upload", use_container_width=True):
-            st.session_state.step = 1
-            st.session_state.uploaded_file = None
-            st.session_state.metrics = None
+        if st.button("← Back to Results", use_container_width=True):
+            st.session_state.step = 3
             st.rerun()
     with col2:
-        if st.button("New Report ↻", use_container_width=True):
+        if st.button("Start Over ↻", use_container_width=True):
             st.session_state.step = 1
+            st.session_state.show_upload = False
             st.session_state.uploaded_file = None
             st.session_state.metrics = None
             st.session_state.pdf_text = None
