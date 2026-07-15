@@ -323,8 +323,56 @@ elif st.session_state.step == 3 and st.session_state.metrics:
     # Get recommendations in priority order
     recommendations = get_medication_recommendations(worst_t_score, "")
 
-    st.subheader("🎯 Recommended Medications (In Priority Order)")
-    st.write("Listed from most to least commonly recommended for your condition")
+    # PRIMARY RECOMMENDATION CARD
+    if recommendations and len(recommendations) > 0:
+        top_med = recommendations[0]
+
+        st.subheader("🏆 Recommended Treatment Plan")
+        st.write(f"**Most commonly recommended for {worst_severity}:**")
+
+        if top_med in MEDICATIONS:
+            top_med_info = MEDICATIONS[top_med]
+
+            # Create a highlighted treatment plan card
+            st.markdown(f"""
+            <div style="background-color: #e8f4f8; padding: 2rem; border-radius: 0.5rem; border-left: 4px solid #17a2b8; margin: 1rem 0;">
+            <h3 style="margin-top: 0;">🥇 {top_med}</h3>
+            <p><strong>What it is:</strong> {top_med_info['indication']}</p>
+            <p><strong>How it works:</strong> {top_med_info['mechanism']}</p>
+
+            <table style="width: 100%;">
+            <tr>
+            <td style="width: 33%;"><strong>💊 Examples:</strong><br>{', '.join(top_med_info['examples'][:2])}</td>
+            <td style="width: 33%;"><strong>💰 Cost:</strong><br>{top_med_info['cost_estimate']}</td>
+            <td style="width: 33%;"><strong>📅 Dosage:</strong><br>{top_med_info['dosage']}</td>
+            </tr>
+            </table>
+
+            <p style="margin-top: 1rem; font-size: 0.95rem; font-style: italic;">
+            ⚠️ <strong>Important:</strong> This is the most common recommendation for your condition, but your doctor may recommend something different based on your complete medical history and other medications.
+            </p>
+            </div>
+            """, unsafe_allow_html=True)
+
+            # Side effects for top recommendation
+            with st.expander("⚠️ Side Effects & Risks - READ BEFORE DISCUSSING WITH DOCTOR", expanded=True):
+                col_left, col_right = st.columns(2)
+
+                with col_left:
+                    st.markdown("**Common Side Effects:**")
+                    for side_effect in top_med_info['common_side_effects']:
+                        st.markdown(f"- {side_effect}")
+
+                with col_right:
+                    st.markdown("**Important Warnings:**")
+                    for warning in top_med_info['important_warnings']:
+                        st.markdown(f"- {warning}")
+
+    st.markdown("---")
+
+    # ALL RECOMMENDED MEDICATIONS
+    st.subheader("🎯 All Recommended Medications (In Priority Order)")
+    st.write("Discuss all options with your doctor to find the best fit for you")
 
     # Display medications in priority order with comparison
     for idx, med_class in enumerate(recommendations, 1):
@@ -341,13 +389,14 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
                 col1, col2, col3 = st.columns([1, 1, 1])
                 with col1:
-                    st.markdown(f"**Examples:**\n{chr(10).join([f'- {ex}' for ex in med_info['examples']])}")
+                    examples_text = "  \n".join(med_info['examples'])
+                    st.markdown(f"**Examples:**  \n{examples_text}")
 
                 with col2:
-                    st.markdown(f"**How It Works:**\n{med_info['mechanism']}")
+                    st.markdown(f"**How It Works:**  \n{med_info['mechanism']}")
 
                 with col3:
-                    st.markdown(f"**Cost:**\n{med_info['cost_estimate']}\n\n**Dosage:**\n{med_info['dosage']}")
+                    st.markdown(f"**Cost:**  \n{med_info['cost_estimate']}  \n\n**Dosage:**  \n{med_info['dosage']}")
 
                 # Risk/Side Effects Section (More Prominent)
                 with st.expander(f"⚠️ Side Effects & Risks for {med_class}", expanded=(idx==1)):
