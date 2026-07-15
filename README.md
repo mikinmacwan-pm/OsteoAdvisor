@@ -11,14 +11,33 @@ OsteoAdvisor simplifies the process of understanding bone density test results a
 3. **Recommends** appropriate medication classes
 4. **Educates** about side effects, risks, and treatment options
 
-## ⚠️ Important Disclaimer
+## ⚠️ Critical Disclaimers
 
+### Medical Disclaimer
 **OsteoAdvisor is an educational tool only and is NOT a medical device or substitute for professional medical advice.**
 
 - Always consult your healthcare provider (physician, rheumatologist, endocrinologist) before starting any medication
 - This tool does not replace personalized medical evaluation
 - Individual treatment decisions must consider complete medical history, comorbidities, and other factors
-- No data is stored or transmitted—all processing is local
+
+### Data Security & Privacy Warning
+**THIS IS A PROTOTYPE / VIBE CODING EXERCISE — NOT A PRODUCTION APPLICATION**
+
+⚠️ **IMPORTANT SECURITY NOTICE:**
+- ❌ **NO backend database** — This app has no secure storage infrastructure
+- ❌ **NO data encryption** — DEXA reports are processed in-memory only
+- ❌ **NO user authentication** — No login or user management
+- ❌ **NOT HIPAA compliant** — Do NOT use with real patient data
+- ❌ **NOT production-ready** — This is a prototype for educational purposes only
+
+**DO NOT upload real DEXA scans with personal health information (PII). This tool is designed for demonstration and testing only with sample/anonymized data.**
+
+### Data Handling
+- All data processing occurs locally in your browser/local server
+- No data is sent to external servers or stored in any database
+- DEXA reports are not saved after you close the app
+- Refreshing the page clears all session data
+- This tool is meant for educational and prototyping purposes only
 
 ## Features
 
