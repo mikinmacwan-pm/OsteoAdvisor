@@ -276,12 +276,18 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
     metrics = st.session_state.metrics
 
-    st.subheader("💊 Your Medication Recommendations")
-    st.write("Based on your DEXA results, here are treatment options to discuss with your doctor")
+    st.subheader("💊 Your Personalized Medication Guidance")
+    st.markdown("""
+    <div class="info-box">
+    <strong>👨‍⚕️ Important:</strong> Share these results with your doctor. Your healthcare provider will make the final treatment decision based on your complete medical history, other medications, and personal factors.
+    </div>
+    """, unsafe_allow_html=True)
 
     st.markdown("---")
 
-    # Display results in a structured format
+    # Display DEXA Results
+    st.subheader("📊 Your DEXA Results")
+
     results_data = []
     worst_t_score = 0
     worst_severity = "Normal"
@@ -295,71 +301,150 @@ elif st.session_state.step == 3 and st.session_state.metrics:
             "Location": location,
             "BMD (g/cm²)": f"{bmd:.3f}" if bmd else "N/A",
             "T-Score": t_score,
-            "Severity": f"{emoji} {severity}"
+            "Classification": f"{emoji} {severity}"
         })
 
-        # Track worst classification
         if t_score < worst_t_score:
             worst_t_score = t_score
             worst_severity = severity
 
-    st.write("**Your DEXA Results:**")
     st.dataframe(results_data, use_container_width=True, hide_index=True)
 
-    # Show overall diagnosis
+    # Overall diagnosis
     overall_emoji = classify_severity(worst_t_score)[1]
     st.markdown(f"""
-    <div class="info-box">
-    <strong>Overall Assessment:</strong> {overall_emoji} <strong>{worst_severity}</strong>
+    <div class="warning-box">
+    <strong>Your Diagnosis:</strong> {overall_emoji} <strong>{worst_severity}</strong>
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("---")
 
-    # Get recommendations
+    # Get recommendations in priority order
     recommendations = get_medication_recommendations(worst_t_score, "")
 
-    st.write(f"**Recommended medication options for you:**")
+    st.subheader("🎯 Recommended Medications (In Priority Order)")
+    st.write("Listed from most to least commonly recommended for your condition")
 
-    # Display medication tabs
-    tabs = st.tabs(recommendations)
+    # Display medications in priority order with comparison
+    for idx, med_class in enumerate(recommendations, 1):
+        if med_class in MEDICATIONS:
+            med_info = MEDICATIONS[med_class]
 
-    for i, med_class in enumerate(recommendations):
-        with tabs[i]:
-            if med_class in MEDICATIONS:
-                med_info = MEDICATIONS[med_class]
+            # Priority badge
+            priority_colors = {1: "🥇 First-Line", 2: "🥈 Second-Line", 3: "🥉 Third-Line", 4: "Other Option", 5: "Other Option"}
+            priority_label = priority_colors.get(idx, "Other Option")
 
-                st.markdown(f"### {med_class}")
+            with st.container():
+                # Header with priority
+                st.markdown(f"### {idx}. {med_class} {priority_label}")
 
-                col1, col2 = st.columns(2)
+                col1, col2, col3 = st.columns([1, 1, 1])
                 with col1:
-                    st.markdown(f"**Examples:**  \n{', '.join(med_info['examples'])}")
-                    st.markdown(f"**Mechanism:**  \n{med_info['mechanism']}")
-                    st.markdown(f"**Dosage:**  \n{med_info['dosage']}")
+                    st.markdown(f"**Examples:**\n{chr(10).join([f'- {ex}' for ex in med_info['examples']])}")
 
                 with col2:
-                    st.markdown(f"**Cost:**  \n{med_info['cost_estimate']}")
-                    st.markdown(f"**For:**  \n{med_info['indication']}")
+                    st.markdown(f"**How It Works:**\n{med_info['mechanism']}")
 
-                st.markdown("#### ⚠️ Common Side Effects:")
-                for side_effect in med_info['common_side_effects']:
-                    st.markdown(f"- {side_effect}")
+                with col3:
+                    st.markdown(f"**Cost:**\n{med_info['cost_estimate']}\n\n**Dosage:**\n{med_info['dosage']}")
 
-                st.markdown("#### 🚨 Important Warnings:")
-                for warning in med_info['important_warnings']:
-                    st.markdown(f"- {warning}")
-            else:
-                st.info(f"**{med_class}** - Consult your doctor for specific details.")
+                # Risk/Side Effects Section (More Prominent)
+                with st.expander(f"⚠️ Side Effects & Risks for {med_class}", expanded=(idx==1)):
+                    col_left, col_right = st.columns(2)
+
+                    with col_left:
+                        st.markdown("**Common Side Effects:**")
+                        for side_effect in med_info['common_side_effects']:
+                            st.markdown(f"- {side_effect}")
+
+                    with col_right:
+                        st.markdown("**Important Warnings:**")
+                        for warning in med_info['important_warnings']:
+                            st.markdown(f"- {warning}")
+
+                st.markdown("---")
+
+    st.markdown("---")
+
+    # Doctor Conversation Starters
+    st.subheader("💬 Conversation Starters for Your Doctor")
+    st.write("Use these questions to guide your discussion with your healthcare provider:")
+
+    conversation_starters = [
+        {
+            "question": "Based on my T-score of " + f"{worst_t_score}" + ", which medication would you recommend as the first option?",
+            "why": "Helps understand your doctor's priority based on your specific severity"
+        },
+        {
+            "question": "What are the side effects I should watch for, and when should I contact you if they occur?",
+            "why": "Ensures you know what's normal vs. concerning"
+        },
+        {
+            "question": "Are there any of these medications that won't work well with my other medications?",
+            "why": "Critical to prevent drug interactions"
+        },
+        {
+            "question": "How long will I need to take this medication, and how often will we monitor my bone density?",
+            "why": "Helps you plan and understand the treatment timeline"
+        },
+        {
+            "question": "What lifestyle changes (diet, exercise, supplements) should I make alongside medication?",
+            "why": "Medication works better with supportive lifestyle changes"
+        },
+        {
+            "question": "What's my 10-year fracture risk (FRAX score), and does that change your recommendation?",
+            "why": "This assessment helps personalize your treatment plan"
+        },
+        {
+            "question": "If I don't tolerate this medication, what's the backup option?",
+            "why": "Good to know alternatives in case side effects are problematic"
+        }
+    ]
+
+    for i, starter in enumerate(conversation_starters, 1):
+        with st.expander(f"Q{i}: {starter['question'][:60]}..."):
+            st.markdown(f"**{starter['question']}**")
+            st.write(f"*Why ask:* {starter['why']}")
+
+    st.markdown("---")
+
+    # Print/Share Section
+    st.subheader("📋 Prepare for Your Doctor Visit")
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.markdown("""
+        ### ✅ What to Bring
+        - This report (print or screenshot)
+        - Your original DEXA scan
+        - List of current medications
+        - Your medical history
+        """)
+
+    with col2:
+        st.markdown("""
+        ### 🗣️ What to Discuss
+        - Your treatment preferences
+        - Lifestyle you can commit to
+        - Any past medication experiences
+        - Cost considerations
+        """)
+
+    with col3:
+        st.markdown("""
+        ### 📞 When to Follow Up
+        - 4-6 weeks: Check for side effects
+        - 6-12 months: Re-assess symptoms
+        - 1-2 years: DEXA scan to track progress
+        """)
 
     st.markdown("---")
 
     st.markdown("""
     <div class="success-box">
-    <strong>Next Steps:</strong>
-    <br>1. Print or screenshot this report
-    <br>2. Schedule an appointment with your healthcare provider
-    <br>3. Discuss these options based on your complete medical history
-    <br>4. Make an informed decision together with your doctor
+    <strong>🎯 Next Step:</strong> Schedule an appointment with your healthcare provider and bring this report.
+    Together, you'll choose the best medication based on your complete health picture.
     </div>
     """, unsafe_allow_html=True)
 
