@@ -259,7 +259,11 @@ if st.session_state.step == 1:
     ✅ **Common medication options** with side effects and costs
     ✅ **Questions to ask your doctor** to make a better decision
     ✅ **Confidence** going into your doctor visit
+    """)
 
+    st.markdown("---")
+
+    st.markdown("""
     ### Next Step
 
     Upload your DEXA report below. It should be a PDF from your doctor or radiology center.
@@ -267,8 +271,6 @@ if st.session_state.step == 1:
 
     **Let's get started.**
     """)
-
-    st.markdown("---")
 
     st.subheader("📁 Upload Your DEXA Report")
     st.write("Select your DEXA scan PDF file (from your doctor or radiology center)")
