@@ -493,8 +493,6 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
 # ===== STEP 4: DOCTOR PREPARATION =====
 elif st.session_state.step == 4 and st.session_state.metrics:
-    display_step_indicator(4)
-
     metrics = st.session_state.metrics
     worst_t_score = 0
     for location, data in metrics.items():
