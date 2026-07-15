@@ -52,23 +52,47 @@ with st.container():
 # Medication Database
 MEDICATIONS = {
     "Bisphosphonates": {
-        "examples": ["Alendronate (Fosamax)", "Risedronate (Actonel)", "Zoledronic Acid (Reclast)"],
-        "indication": "First-line treatment for osteoporosis",
-        "mechanism": "Slows bone loss, increases bone density",
+        "examples": ["Alendronate (Fosamax)", "Risedronate (Actonel)"],
+        "indication": "First-line treatment for osteoporosis - most commonly prescribed",
+        "mechanism": "Slows bone loss by inhibiting bone-resorbing cells (osteoclasts), increases bone density over time",
         "common_side_effects": [
             "Upset stomach, heartburn, or esophageal irritation",
-            "Jaw pain (osteonecrosis of the jaw - rare)",
-            "Atypical fractures (very rare)",
-            "Muscle or bone pain"
+            "Jaw pain (osteonecrosis of the jaw - rare, <1 per 100,000)",
+            "Atypical femur fractures (very rare with long-term use)",
+            "Muscle or bone pain",
+            "Difficulty swallowing"
         ],
         "important_warnings": [
             "Must be taken on empty stomach with full glass of water",
             "Must remain upright for 30 minutes after taking",
             "Avoid lying down after administration",
-            "May cause severe esophageal irritation"
+            "May cause severe esophageal irritation in some patients",
+            "Do not use if you have difficulty swallowing or esophageal problems",
+            "Requires adequate calcium and vitamin D"
         ],
-        "dosage": "Daily, weekly, or monthly (varies by type)",
-        "cost_estimate": "~$50-150/month (often covered by insurance)"
+        "dosage": "Once weekly (most common) - take every Monday, for example",
+        "cost_estimate": "~$50-150/month (usually covered by insurance)"
+    },
+    "Zoledronic Acid (Yearly IV Infusion)": {
+        "examples": ["Zoledronic Acid (Reclast)"],
+        "indication": "Osteoporosis treatment for patients who prefer annual dosing",
+        "mechanism": "Potent bisphosphonate administered as IV infusion - slows bone resorption",
+        "common_side_effects": [
+            "Flu-like symptoms (fever, chills, bone/muscle pain) - usually temporary",
+            "Nausea and vomiting",
+            "Headache",
+            "Fatigue lasting 24-72 hours after infusion"
+        ],
+        "important_warnings": [
+            "Single 15-minute IV infusion once yearly",
+            "Requires adequate hydration before infusion",
+            "Flu-like symptoms peak 1-3 days after infusion",
+            "Rare risk of jaw problems and atypical fractures",
+            "Not for patients with severe kidney disease",
+            "May need to delay dental procedures"
+        ],
+        "dosage": "Single 5mg IV infusion once per year (about 15-30 minutes)",
+        "cost_estimate": "~$1,500-2,500/year per infusion (often covered by insurance)"
     },
     "Denosumab": {
         "examples": ["Prolia"],
@@ -126,23 +150,26 @@ MEDICATIONS = {
         "cost_estimate": "~$50-100/month"
     },
     "Teriparatide": {
-        "examples": ["Forteo"],
-        "indication": "For severe osteoporosis or when other treatments fail",
-        "mechanism": "Recombinant parathyroid hormone—stimulates bone formation",
+        "examples": ["Forteo (teriparatide)"],
+        "indication": "Severe osteoporosis or when other treatments fail - not first-line",
+        "mechanism": "Recombinant parathyroid hormone that stimulates new bone formation (anabolic agent)",
         "common_side_effects": [
-            "Dizziness or light-headedness",
+            "Dizziness or light-headedness (especially after injection)",
             "Nausea",
             "Leg cramps",
-            "Injection site reactions"
+            "Injection site reactions (pain, redness, swelling)",
+            "Headaches"
         ],
         "important_warnings": [
-            "Risk of osteosarcoma (bone cancer) in animal studies—use limited to 2 years",
-            "Cannot be used in patients with bone cancer history",
-            "May cause hypercalcemia (high blood calcium)",
-            "Requires daily injections"
+            "Limited to 2-year maximum treatment duration",
+            "Risk of osteosarcoma (bone cancer) observed in animal studies - human risk unclear but monitored",
+            "Cannot be used in patients with bone or skeletal cancer history",
+            "May cause temporary high blood calcium",
+            "Not recommended if you cannot self-inject daily",
+            "Requires baseline bone imaging before starting"
         ],
-        "dosage": "Daily subcutaneous injection for up to 2 years",
-        "cost_estimate": "~$600-1000/month (expensive; often requires insurance approval)"
+        "dosage": "Daily self-administered subcutaneous injection (pen device) - max 2 years of use",
+        "cost_estimate": "~$600-1,200/month (expensive; usually requires insurance pre-approval)"
     }
 }
 
@@ -248,8 +275,11 @@ elif st.session_state.step == 2:
 
             # Display quick results summary
             st.write("**Detected measurements:**")
-            for location in metrics.keys():
-                st.write(f"- {location}")
+            for location, data in metrics.items():
+                t_score = data["t_score"]
+                bmd = data["bmd"]
+                severity, emoji = classify_severity(t_score)
+                st.write(f"- **{location}**: T-Score {t_score} {emoji} | BMD {bmd:.3f} g/cm²")
 
             # Button to proceed to results
             if st.button("View Medication Recommendations →", use_container_width=True):
@@ -370,49 +400,53 @@ elif st.session_state.step == 3 and st.session_state.metrics:
 
     st.markdown("---")
 
-    # ALL RECOMMENDED MEDICATIONS
-    st.subheader("🎯 All Recommended Medications (In Priority Order)")
-    st.write("Discuss all options with your doctor to find the best fit for you")
+    # ALL RECOMMENDED MEDICATIONS organized by dosing frequency
+    st.subheader("🎯 Medication Options by Dosing Frequency")
+    st.write("Choose based on your lifestyle and preference. Discuss with your doctor which is best for you.")
 
-    # Display medications in priority order with comparison
-    for idx, med_class in enumerate(recommendations, 1):
-        if med_class in MEDICATIONS:
-            med_info = MEDICATIONS[med_class]
+    # Organize medications by frequency
+    freq_groups = {
+        "💊 **Once Weekly** (Oral Pill)": ["Bisphosphonates"],
+        "💉 **Every 6 Months** (Injection)": ["Denosumab"],
+        "🏥 **Once Yearly** (IV Infusion)": ["Zoledronic Acid (Yearly IV Infusion)"],
+        "💊 **Daily Injection** (For Severe Cases)": ["Teriparatide"],
+        "🟠 **Hormone-Based Options**": ["Hormone Replacement Therapy (HRT)", "Selective Estrogen Receptor Modulators (SERMs)"]
+    }
 
-            # Priority badge
-            priority_colors = {1: "🥇 First-Line", 2: "🥈 Second-Line", 3: "🥉 Third-Line", 4: "Other Option", 5: "Other Option"}
-            priority_label = priority_colors.get(idx, "Other Option")
+    for freq_category, med_classes in freq_groups.items():
+        st.markdown(f"### {freq_category}")
 
-            with st.container():
-                # Header with priority
-                st.markdown(f"### {idx}. {med_class} {priority_label}")
+        for med_class in med_classes:
+            if med_class in MEDICATIONS:
+                med_info = MEDICATIONS[med_class]
 
-                col1, col2, col3 = st.columns([1, 1, 1])
-                with col1:
-                    examples_text = "  \n".join(med_info['examples'])
-                    st.markdown(f"**Examples:**  \n{examples_text}")
+                with st.container():
+                    col1, col2, col3 = st.columns([1, 1, 1])
+                    with col1:
+                        examples_text = "  \n".join(med_info['examples'])
+                        st.markdown(f"**Examples:**  \n{examples_text}")
 
-                with col2:
-                    st.markdown(f"**How It Works:**  \n{med_info['mechanism']}")
+                    with col2:
+                        st.markdown(f"**How It Works:**  \n{med_info['mechanism']}")
 
-                with col3:
-                    st.markdown(f"**Cost:**  \n{med_info['cost_estimate']}  \n\n**Dosage:**  \n{med_info['dosage']}")
+                    with col3:
+                        st.markdown(f"**Cost:**  \n{med_info['cost_estimate']}  \n\n**Frequency:**  \n{med_info['dosage']}")
 
-                # Risk/Side Effects Section (More Prominent)
-                with st.expander(f"⚠️ Side Effects & Risks for {med_class}", expanded=(idx==1)):
-                    col_left, col_right = st.columns(2)
+                    # Risk/Side Effects Section (More Prominent)
+                    with st.expander(f"⚠️ Side Effects & Risks - {med_class}"):
+                        col_left, col_right = st.columns(2)
 
-                    with col_left:
-                        st.markdown("**Common Side Effects:**")
-                        for side_effect in med_info['common_side_effects']:
-                            st.markdown(f"- {side_effect}")
+                        with col_left:
+                            st.markdown("**Common Side Effects:**")
+                            for side_effect in med_info['common_side_effects']:
+                                st.markdown(f"- {side_effect}")
 
-                    with col_right:
-                        st.markdown("**Important Warnings:**")
-                        for warning in med_info['important_warnings']:
-                            st.markdown(f"- {warning}")
+                        with col_right:
+                            st.markdown("**Important Warnings:**")
+                            for warning in med_info['important_warnings']:
+                                st.markdown(f"- {warning}")
 
-                st.markdown("---")
+                    st.markdown("---")
 
     st.markdown("---")
 
