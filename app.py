@@ -38,16 +38,7 @@ if "pdf_text" not in st.session_state:
 
 # Title and description
 st.title("🦴 OsteoAdvisor")
-st.subheader("Personalized Osteoporosis Medication Guidance")
-
-# Medical Disclaimer (always visible)
-with st.container():
-    st.markdown("""
-    <div class="warning-box">
-    <strong>⚠️ Medical Disclaimer:</strong> OsteoAdvisor provides educational information only and is NOT a substitute for professional medical advice.
-    Always consult your healthcare provider before making medication decisions.
-    </div>
-    """, unsafe_allow_html=True)
+st.subheader("Understand Your DEXA Results & Explore Treatment Options")
 
 # Medication Database
 MEDICATIONS = {
@@ -240,8 +231,47 @@ def extract_dexa_metrics(pdf_text):
 # ===== STEP 1: UPLOAD =====
 if st.session_state.step == 1:
     display_step_indicator(1)
+
+    # Welcome and educational content
+    st.markdown("""
+    ## Just Got Your DEXA Results?
+
+    If you're reading this, you may have just learned you have **osteoporosis or low bone density**.
+    That can feel scary or overwhelming — but the good news is that it's very manageable with the right treatment.
+
+    ### What is OsteoAdvisor?
+
+    Think of this as your **personal guide to understanding your results**. Here's what happens:
+
+    1. **📁 Upload** — You share your DEXA scan (just a PDF)
+    2. **⚙️ Process** — We read your measurements (T-scores and bone density)
+    3. **💊 Results** — We show you medication options that doctors typically recommend for your condition
+
+    ### What It's NOT
+
+    ❌ **Not a doctor** — We don't diagnose or prescribe
+    ❌ **Not personalized medical advice** — Your situation is unique
+    ❌ **Not a replacement for talking to your doctor** — That's the most important step
+
+    ### What You'll Get
+
+    ✅ **Simple explanation** of your bone density numbers
+    ✅ **Common medication options** with side effects and costs
+    ✅ **Questions to ask your doctor** to make a better decision
+    ✅ **Confidence** going into your doctor visit
+
+    ### Next Step
+
+    Upload your DEXA report below. It should be a PDF from your doctor or radiology center.
+    We'll help you understand it, then you'll discuss options with your healthcare provider.
+
+    **Let's get started.**
+    """)
+
+    st.markdown("---")
+
     st.subheader("📁 Upload Your DEXA Report")
-    st.write("Select your DEXA scan PDF file to get started")
+    st.write("Select your DEXA scan PDF file (from your doctor or radiology center)")
 
     uploaded_file = st.file_uploader("Upload your DEXA scan PDF", type=["pdf"], key="dexa_upload")
 
@@ -307,9 +337,19 @@ elif st.session_state.step == 3 and st.session_state.metrics:
     metrics = st.session_state.metrics
 
     st.subheader("💊 Your Personalized Medication Guidance")
+
+    # Medical Disclaimer
+    st.markdown("""
+    <div class="warning-box">
+    <strong>⚠️ Medical Disclaimer:</strong> OsteoAdvisor provides educational information only and is NOT a substitute for professional medical advice.
+    The information below is for learning purposes only. Your healthcare provider will make the final treatment decision based on your complete medical history,
+    other medications, allergies, and individual risk factors. Always consult your doctor before starting any medication.
+    </div>
+    """, unsafe_allow_html=True)
+
     st.markdown("""
     <div class="info-box">
-    <strong>👨‍⚕️ Important:</strong> Share these results with your doctor. Your healthcare provider will make the final treatment decision based on your complete medical history, other medications, and personal factors.
+    <strong>👨‍⚕️ Next Step:</strong> Share this report with your doctor. Together, you'll choose the medication that's best for your unique situation.
     </div>
     """, unsafe_allow_html=True)
 
