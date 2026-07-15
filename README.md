@@ -2,6 +2,12 @@
 
 **OsteoAdvisor** is an AI-powered educational tool that helps patients with osteoporosis understand their DEXA scan results and explore personalized medication options.
 
+## 🚀 Try the Live Demo
+
+**[Launch OsteoAdvisor on Streamlit Cloud](https://osteoadvisor.streamlit.app/)**
+
+No installation needed — test it directly in your browser!
+
 ## Overview
 
 OsteoAdvisor simplifies the process of understanding bone density test results and connecting patients with evidence-based medication information. Users upload their DEXA (Dual-Energy X-ray Absorptiometry) scan, and the app:
@@ -76,7 +82,7 @@ Each medication includes:
 
 1. **Clone or download** this repository:
 ```bash
-git clone https://github.com/yourusername/OsteoAdvisor.git
+git clone https://github.com/mikinmacwan-pm/OsteoAdvisor.git
 cd OsteoAdvisor
 ```
 
